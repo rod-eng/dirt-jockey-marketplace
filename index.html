@@ -1,14 +1,346 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dirt Jockey - Materials Marketplace</title>
     <meta name="description" content="Buy and sell bulk dirt, gravel, and aggregate materials. Trusted marketplace for construction materials.">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Bebas+Neue&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom, #0c0a09 0%, #1c1917 100%);
+        }
+        .bebas {
+            font-family: 'Bebas Neue', sans-serif;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out both;
+        }
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-stone-950 text-stone-100">
+    <div id="app"></div>
+
+    <!-- React and ReactDOM from CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Base64 encoded placeholder images (you can replace these with your actual images)
+        const IMAGES = {
+            topsoil: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzRhMmYxZiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5Ub3Bzb2lsPC90ZXh0Pjwvc3ZnPg==',
+            riprap: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzZiNmI1ZiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5SaXAgUmFwPC90ZXh0Pjwvc3ZnPg==',
+            gravel: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iIzhiODY4MCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiNmZmYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5HcmF2ZWw8L3RleHQ+PC9zdmc+',
+            aggregate: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2M5Yjg5NiIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IiMzMzMiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5BZ2dyZWdhdGU8L3RleHQ+PC9zdmc+'
+        };
+
+        function DirtJockeyApp() {
+            const [currentView, setCurrentView] = useState('home');
+            const [selectedListing, setSelectedListing] = useState(null);
+            const [showBidModal, setShowBidModal] = useState(false);
+            const [activeTab, setActiveTab] = useState('for-sale');
+            const [viewMode, setViewMode] = useState('grid');
+            const [selectedCategory, setSelectedCategory] = useState('all');
+            const [searchQuery, setSearchQuery] = useState('');
+
+            const listings = [
+                {
+                    id: 1,
+                    type: 'for-sale',
+                    seller: 'Sierra Excavation & Grading',
+                    sellerRating: 4.9,
+                    sellerReviews: 127,
+                    materialType: 'Fill Dirt',
+                    quantity: 500,
+                    unit: 'yards',
+                    pricePerUnit: 18,
+                    location: 'South Reno',
+                    locationDetail: 'Mt. Rose Hwy',
+                    certified: false,
+                    willDeliver: true,
+                    deliveryRate: 95,
+                    deliveryUnit: 'hour',
+                    imageUrl: IMAGES.topsoil,
+                    distance: '3.2 miles',
+                    bids: [
+                        { id: 1, buyer: 'Mountain Construction', amount: 16, date: '2026-02-15', delivery: 'delivery' },
+                        { id: 2, buyer: 'Valley Builders', amount: 17, date: '2026-02-20', delivery: 'pickup' }
+                    ],
+                    featured: true
+                },
+                {
+                    id: 2,
+                    type: 'for-sale',
+                    seller: 'Tahoe Rock & Aggregate',
+                    sellerRating: 5.0,
+                    sellerReviews: 203,
+                    materialType: 'Rip Rap',
+                    quantity: 300,
+                    unit: 'tons',
+                    pricePerUnit: 42,
+                    location: 'North Sparks',
+                    certified: true,
+                    certifiedBy: 'WesTex Lab',
+                    willDeliver: true,
+                    imageUrl: IMAGES.riprap,
+                    distance: '8.7 miles',
+                    bids: [],
+                    featured: true
+                },
+                {
+                    id: 3,
+                    type: 'for-sale',
+                    seller: 'Desert Materials Co.',
+                    sellerRating: 4.7,
+                    sellerReviews: 89,
+                    materialType: 'Base Material',
+                    quantity: 850,
+                    unit: 'yards',
+                    pricePerUnit: 28,
+                    location: 'West Reno',
+                    certified: true,
+                    certifiedBy: 'WesTex Lab',
+                    imageUrl: IMAGES.gravel,
+                    distance: '5.1 miles',
+                    bids: [],
+                    featured: false
+                },
+                {
+                    id: 4,
+                    type: 'wanted',
+                    buyer: 'Alpine Construction LLC',
+                    buyerRating: 4.9,
+                    buyerReviews: 67,
+                    materialType: 'Clay',
+                    quantity: 400,
+                    unit: 'yards',
+                    maxPricePerUnit: 25,
+                    location: 'East Reno',
+                    distance: '6.5 miles',
+                    posted: '2 days ago'
+                }
+            ];
+
+            const filteredListings = listings.filter(listing => {
+                const matchesTab = listing.type === activeTab;
+                const matchesCategory = selectedCategory === 'all' || listing.materialType.toLowerCase().includes(selectedCategory);
+                const matchesSearch = listing.materialType.toLowerCase().includes(searchQuery.toLowerCase());
+                return matchesTab && matchesCategory && matchesSearch;
+            });
+
+            useEffect(() => {
+                lucide.createIcons();
+            });
+
+            return (
+                <div className="min-h-screen">
+                    {/* Header */}
+                    <header className="sticky top-0 z-50 border-b-2 border-amber-900/30 backdrop-blur-xl bg-stone-950/95">
+                        <div className="max-w-7xl mx-auto px-4 py-4">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-3 cursor-pointer" onClick={() => setCurrentView('home')}>
+                                    <div className="w-14 h-14 rounded-xl flex items-center justify-center text-3xl"
+                                         style={{background: 'linear-gradient(135deg, #78350f 0%, #a16207 50%, #ca8a04 100%)'}}>
+                                        ⛰️
+                                    </div>
+                                    <div>
+                                        <h1 className="text-3xl font-black bebas tracking-wide">DIRT JOCKEY</h1>
+                                        <p className="text-xs text-amber-600/80 font-bold tracking-wide">MATERIALS MARKETPLACE</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Hero */}
+                    <div className="border-b-4 border-amber-900/40 bg-gradient-to-br from-stone-800 via-amber-900/30 to-stone-900 px-4 py-12">
+                        <div className="max-w-7xl mx-auto">
+                            <h2 className="text-5xl font-black mb-4 text-amber-50 bebas">
+                                Buy & Sell Bulk Materials
+                            </h2>
+                            <p className="text-stone-300 text-xl max-w-2xl mb-8">
+                                Trusted marketplace for dirt, gravel, rock & aggregate. Find certified materials near you.
+                            </p>
+                            
+                            <div className="flex gap-3 max-w-4xl">
+                                <input
+                                    type="text"
+                                    placeholder="Search materials..."
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    className="flex-1 px-6 py-5 text-lg rounded-2xl border-2 border-amber-900/30 bg-stone-900/70 text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-600"
+                                />
+                                <button className="px-10 py-5 text-lg rounded-2xl font-bold"
+                                        style={{background: 'linear-gradient(135deg, #78350f 0%, #a16207 100%)'}}>
+                                    <i data-lucide="map-pin"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Tabs */}
+                    <div className="border-b-2 border-amber-900/30 bg-stone-900/30 sticky top-[88px] z-40">
+                        <div className="max-w-7xl mx-auto px-4 py-2">
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => setActiveTab('for-sale')}
+                                    className={`flex-1 px-8 py-4 text-lg font-bold rounded-xl transition-all ${
+                                        activeTab === 'for-sale'
+                                            ? 'bg-gradient-to-r from-amber-900 to-amber-800 text-white'
+                                            : 'bg-stone-800/50 text-stone-400'
+                                    }`}>
+                                    For Sale
+                                </button>
+                                <button
+                                    onClick={() => setActiveTab('wanted')}
+                                    className={`flex-1 px-8 py-4 text-lg font-bold rounded-xl transition-all ${
+                                        activeTab === 'wanted'
+                                            ? 'bg-gradient-to-r from-purple-900 to-purple-800 text-white'
+                                            : 'bg-stone-800/50 text-stone-400'
+                                    }`}>
+                                    Wanted
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Listings */}
+                    <main className="max-w-7xl mx-auto px-4 py-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {filteredListings.map((listing, index) => (
+                                <div
+                                    key={listing.id}
+                                    className="rounded-2xl overflow-hidden border-3 border-amber-900/40 bg-gradient-to-br from-stone-900 to-stone-800 hover:scale-105 transition-all cursor-pointer fade-in-up"
+                                    style={{animationDelay: `${index * 0.1}s`}}
+                                    onClick={() => {
+                                        setSelectedListing(listing);
+                                        setCurrentView('listing');
+                                    }}>
+                                    
+                                    {listing.featured && (
+                                        <div className="absolute top-4 left-4 z-10 px-4 py-2 rounded-full text-sm font-black"
+                                             style={{background: 'linear-gradient(135deg, #78350f 0%, #a16207 100%)'}}>
+                                            <i data-lucide="star" className="inline w-4 h-4"></i> FEATURED
+                                        </div>
+                                    )}
+
+                                    <div className="h-56 relative overflow-hidden">
+                                        {listing.imageUrl && (
+                                            <img src={listing.imageUrl} alt={listing.materialType} className="w-full h-full object-cover" />
+                                        )}
+                                        {listing.certified && (
+                                            <div className="absolute top-4 left-4 px-4 py-2 rounded-full bg-green-900/90 text-green-200 text-sm font-black">
+                                                <i data-lucide="shield-check" className="inline w-4 h-4"></i> CERTIFIED
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="p-6">
+                                        <h3 className="text-2xl font-black mb-3">{listing.materialType}</h3>
+                                        
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <span className="text-amber-500">★</span>
+                                            <span className="text-base font-bold">
+                                                {listing.type === 'for-sale' ? listing.sellerRating : listing.buyerRating}
+                                            </span>
+                                            <span className="text-sm text-stone-500">
+                                                ({listing.type === 'for-sale' ? listing.sellerReviews : listing.buyerReviews} reviews)
+                                            </span>
+                                        </div>
+
+                                        <p className="text-base text-stone-300 mb-2 font-semibold">
+                                            {listing.type === 'for-sale' ? listing.seller : listing.buyer}
+                                        </p>
+                                        
+                                        <div className="text-sm text-stone-500 mb-4">
+                                            {listing.location} · {listing.distance}
+                                        </div>
+
+                                        <div className="mb-4">
+                                            <div className="text-sm text-stone-500 mb-1">Quantity</div>
+                                            <div className="text-xl font-black text-amber-400">
+                                                {listing.quantity.toLocaleString()} {listing.unit}
+                                            </div>
+                                        </div>
+
+                                        <div className="flex items-center justify-between pt-4 border-t-2 border-amber-900/30">
+                                            <div>
+                                                <div className="text-4xl font-black bebas bg-gradient-to-r from-yellow-400 to-amber-500 bg-clip-text text-transparent">
+                                                    ${listing.type === 'for-sale' ? listing.pricePerUnit : listing.maxPricePerUnit}
+                                                </div>
+                                                <div className="text-sm text-stone-500 font-bold">
+                                                    per {listing.unit === 'yards' ? 'yard' : 'ton'}
+                                                </div>
+                                            </div>
+                                            
+                                            <button 
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setSelectedListing(listing);
+                                                    setShowBidModal(true);
+                                                }}
+                                                className="px-6 py-3 rounded-xl font-bold text-base"
+                                                style={{background: 'linear-gradient(135deg, #78350f 0%, #a16207 100%)'}}>
+                                                {listing.type === 'for-sale' ? 'Place Bid' : 'Contact'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </main>
+
+                    {/* Simple Info Footer */}
+                    <footer className="border-t-2 border-amber-900/30 bg-stone-900/50 py-8 mt-12">
+                        <div className="max-w-7xl mx-auto px-4 text-center">
+                            <p className="text-stone-400 text-lg mb-2">
+                                <span className="text-amber-500 font-bold bebas text-2xl">DIRT JOCKEY</span> - Your Materials Marketplace
+                            </p>
+                            <p className="text-stone-500 text-sm">
+                                Buy and sell bulk materials with confidence. Serving contractors and suppliers across the region.
+                            </p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<DirtJockeyApp />, document.getElementById('app'));
+    </script>
+</body>
 </html>
